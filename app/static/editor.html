@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plume, éditeur</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✏️</text></svg>">
+<style>
+  :root { --bg: #f4f3fb; --card: #fff; --ink: #1c1c2e; --muted: #6b6b85; --line: #dcdaf0; --accent: #4b2a8a; --timed: #fff6dc; --danger: #b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15141f; --card: #1f1d2e; --ink: #ecebf5; --muted: #a09fb8; --line: #36334d; --accent: #b69cff; --timed: #2d2817; --danger: #ff8a80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  .top { position: sticky; top: 0; z-index: 5; background: var(--accent); color: #fff; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .top h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+  .top a, .top button { background: rgba(255,255,255,.2); color: #fff; border: 0; border-radius: 10px; padding: 8px 12px; font: inherit; text-decoration: none; cursor: pointer; }
+  .top button.save { background: #ffc83d; color: #1c1c2e; font-weight: 700; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .card.timed { background: var(--timed); }
+  .row { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 10px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
+  input, textarea, select { font: inherit; font-size: .95rem; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; width: 100%; }
+  textarea { min-height: 70px; resize: vertical; }
+  .emoji-in { font-size: 1.4rem; text-align: center; }
+  .head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .head .n { font-weight: 800; font-size: 1.1rem; flex: 1; min-width: 160px; }
+  .head button, .add, .choice button { background: transparent; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 5px 9px; cursor: pointer; font: inherit; font-size: .85rem; }
+  .head button.del, .choice button.del { color: var(--danger); }
+  .choices { border-top: 1px dashed var(--line); padding-top: 10px; }
+  .choice { display: grid; gap: 8px; grid-template-columns: 64px 1fr 1fr 2fr 70px 1fr auto; align-items: end; margin-bottom: 8px; }
+  @media (max-width: 760px) { .choice { grid-template-columns: 64px 1fr 1fr; border-bottom: 1px dashed var(--line); padding-bottom: 8px; } }
+  .help { font-size: .85rem; color: var(--muted); line-height: 1.5; }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+  .msg { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; max-width: 90vw; white-space: pre-line; }
+  .hidden { display: none; }
+  details summary { cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>✏️ Plume, éditeur d'aventure</h1>
+  <button class="save" id="save">💾 Enregistrer</button>
+  <a href="/jouer">▶ Jouer</a>
+</div>
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <label>Titre<input id="title"></label>
+      <label>Prénom de l'enfant<input id="child_name"></label>
+      <label>Enceinte par défaut<select id="speaker"></select></label>
+      <label>Volume (0 à 10, vide = ne pas changer)<input id="volume" type="number" min="0" max="10" step="1"></label>
+    </div>
+    <div class="row">
+      <label>Voix par défaut<select id="voice"></select></label>
+      <label>Vitesse (voix Microsoft)<select id="rate">
+        <option value="">Normale</option><option value="-10%">Un peu lente</option><option value="-20%">Lente</option><option value="+10%">Un peu rapide</option>
+      </select></label>
+      <label>&nbsp;<button class="add" id="listen" type="button">🔊 Écouter cette voix sur l'enceinte</button></label>
+    </div>
+    <details>
+      <summary>Comment ça marche ?</summary>
+      <p class="help">
+        Une étape <b>avec une heure</b> (fond jaune) démarre toute seule à cette heure-là.
+        Les autres étapes sont atteintes par « Ensuite » ou par la réponse choisie.<br>
+        Sans réponse possible, l'étape passe à « Ensuite » après la phrase + l'attente (en secondes).
+        Si « Ensuite » est vide, on attend la prochaine étape à heure fixe.<br>
+        Une réponse peut renvoyer vers la même étape (par exemple « essaie encore » pour une devinette).<br>
+        Mots spéciaux dans les phrases : <code>{prenom}</code>, <code>{etoiles}</code> (étoiles gagnées),
+        <code>{heure}</code>, <code>{programme}</code> (les prochaines étapes à heure fixe avec leur titre).<br>
+        « Mots entendus » : pour le micro (séparés par des virgules), par exemple <code>oui, ouais, bien</code>.<br>
+        « Tester » enregistre puis joue l'étape tout de suite (en simulation si rien n'est lancé).
+      </p>
+    </details>
+  </div>
+  <div id="empty" class="card help hidden">
+    <b>Ton histoire est vide.</b> Commence par choisir l'enceinte, la voix et le prénom ci-dessus,
+    puis ajoute une première étape, par exemple « ☀️ le réveil » à 08:00 avec la phrase
+    « Bonjour {prenom} ! Est-ce que tu as bien dormi ? » et deux réponses 😄 / 😴.
+  </div>
+  <div id="steps"></div>
+  <button class="add" id="addStep">＋ Ajouter une étape</button>
+</div>
+<div class="msg hidden" id="msg"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+let story = null, speakers = [];
+const VOICES = [
+  ["", "Google Traduction (robot)"],
+  ["fr-FR-HenriNeural", "Henri (homme)"],
+  ["fr-FR-DeniseNeural", "Denise (femme)"],
+  ["fr-FR-EloiseNeural", "Eloise (enfant)"],
+  ["fr-FR-RemyMultilingualNeural", "Rémy (homme)"],
+  ["fr-FR-VivienneMultilingualNeural", "Vivienne (femme)"],
+];
+function voiceOptions(value, withDefault) {
+  const list = withDefault ? [["__default", "(par défaut)"], ...VOICES] : VOICES;
+  const v = withDefault && !value ? "__default" : (value || "");
+  return list.map(([id, name]) => `<option value="${id}" ${id === v ? "selected" : ""}>${name}</option>`).join("");
+}
+
+function toast(text, ms = 2500) { const m = $("msg"); m.textContent = text; m.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => m.classList.add("hidden"), ms); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function speakerOptions(value, withDefault) {
+  const opts = withDefault ? [`<option value="">(par défaut)</option>`] : [];
+  const list = speakers.length ? speakers : (value ? [{ id: value, name: value }] : []);
+  if (value && !list.some(s => s.id === value)) list.push({ id: value, name: value });
+  for (const s of list) opts.push(`<option value="${esc(s.id)}" ${s.id === value ? "selected" : ""}>${esc(s.name)}</option>`);
+  return opts.join("");
+}
+
+function nextOptions(value, emptyLabel) {
+  return [`<option value="">${emptyLabel}</option>`].concat(story.steps.map(s =>
+    `<option value="${esc(s.id)}" ${s.id === value ? "selected" : ""}>${esc((s.emoji || "") + " " + (s.title || s.id))}</option>`)).join("");
+}
+
+function render() {
+  $("title").value = story.title || "";
+  $("child_name").value = story.child_name || "";
+  $("volume").value = story.volume ?? "";
+  $("speaker").innerHTML = speakerOptions(story.speaker, false);
+  $("voice").innerHTML = voiceOptions(story.voice, false);
+  $("rate").value = story.rate || "";
+  $("empty").classList.toggle("hidden", story.steps.length > 0);
+  $("steps").innerHTML = story.steps.map((s, i) => `
+  <div class="card ${s.at ? "timed" : ""}" data-i="${i}">
+    <div class="head">
+      <span class="n">${i + 1}. ${esc(s.emoji || "")} ${esc(s.title || s.id)}</span>
+      <button data-act="test">▶ Tester</button>
+      <button data-act="up">↑</button><button data-act="down">↓</button>
+      <button data-act="dup">⧉</button>
+      <button data-act="del" class="del">🗑</button>
+    </div>
+    <div class="row">
+      <label>Emoji<input class="emoji-in" data-f="emoji" value="${esc(s.emoji)}"></label>
+      <label>Titre (affiché, et lu dans {programme})<input data-f="title" value="${esc(s.title)}"></label>
+      <label>Identifiant<input data-f="id" value="${esc(s.id)}"></label>
+      <label>Heure fixe (optionnel)<input type="time" data-f="at" value="${esc(s.at)}"></label>
+    </div>
+    <label>Phrase dite<textarea data-f="say">${esc(s.say)}</textarea></label>
+    <div class="row" style="margin-top:10px">
+      <label>Enceinte<select data-f="speaker">${speakerOptions(s.speaker || "", true)}</select></label>
+      <label>Voix<select data-f="voice">${voiceOptions(s.voice, true)}</select></label>
+      <label>Ensuite (sans réponse)<select data-f="next">${nextOptions(s.next, "(attendre l'heure suivante)")}</select></label>
+      <label>Attente avant la suite (s)<input type="number" min="0" data-f="wait" value="${esc(s.wait ?? "")}" placeholder="5"></label>
+      <label>⭐ gagnées en arrivant<input type="number" min="0" data-f="stars" value="${esc(s.stars ?? "")}"></label>
+    </div>
+    <div class="choices">
+      ${(s.choices || []).map((c, j) => `
+      <div class="choice" data-j="${j}">
+        <label>Emoji<input class="emoji-in" data-c="emoji" value="${esc(c.emoji)}"></label>
+        <label>Réponse<input data-c="label" value="${esc(c.label)}"></label>
+        <label>Mots entendus<input data-c="keywords" value="${esc(c.keywords)}"></label>
+        <label>Réaction dite<input data-c="say" value="${esc(c.say)}"></label>
+        <label>⭐<input type="number" min="0" data-c="stars" value="${esc(c.stars ?? "")}"></label>
+        <label>Puis<select data-c="next">${nextOptions(c.next, "(comme « Ensuite »)")}</select></label>
+        <button class="del" data-act="delc">✕</button>
+      </div>`).join("")}
+      <button class="add" data-act="addc">＋ Réponse possible</button>
+    </div>
+  </div>`).join("");
+}
+
+function numOrNull(v) { return v === "" ? null : Number(v); }
+
+document.addEventListener("input", (e) => {
+  const card = e.target.closest(".card[data-i]");
+  if (!card) {
+    if (["title", "child_name"].includes(e.target.id)) story[e.target.id] = e.target.value;
+    if (e.target.id === "volume") story.volume = numOrNull(e.target.value);
+    if (e.target.id === "speaker") story.speaker = e.target.value;
+    if (e.target.id === "voice") story.voice = e.target.value;
+    if (e.target.id === "rate") story.rate = e.target.value;
+    return;
+  }
+  const s = story.steps[+card.dataset.i];
+  const f = e.target.dataset.f, c = e.target.dataset.c;
+  if (f) {
+    let v = e.target.value;
+    if (f === "wait" || f === "stars") v = numOrNull(v);
+    if (f === "id") {  // keep links pointing at the renamed step
+      const old = s.id; v = v.trim().toLowerCase();
+      for (const t of story.steps) { if (t.next === old) t.next = v; for (const ch of t.choices || []) if (ch.next === old) ch.next = v; }
+    }
+    if (f === "voice" && v === "__default") v = "";
+    s[f] = v === "" ? (["at", "speaker", "next", "voice"].includes(f) ? null : "") : v;
+    if (f === "at") card.classList.toggle("timed", !!v);
+  }
+  if (c) {
+    const ch = s.choices[+e.target.closest(".choice").dataset.j];
+    ch[c] = c === "stars" ? numOrNull(e.target.value) : (c === "next" && !e.target.value ? null : e.target.value);
+  }
+  if (e.type === "change" || e.target.tagName === "SELECT") return;
+});
+document.addEventListener("change", (e) => {  // re-render after renames so the dropdowns show new names
+  if (["id", "title", "emoji"].includes(e.target.dataset.f)) render();
+});
+
+document.addEventListener("click", async (e) => {
+  const act = e.target.dataset.act; if (!act) return;
+  const card = e.target.closest(".card[data-i]"); const i = +card.dataset.i; const steps = story.steps;
+  if (act === "up" && i > 0) [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]];
+  if (act === "down" && i < steps.length - 1) [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]];
+  if (act === "del" && confirm("Supprimer cette étape ?")) steps.splice(i, 1);
+  if (act === "dup") { const copy = JSON.parse(JSON.stringify(steps[i])); copy.id = uniqueId(copy.id); copy.at = null; steps.splice(i + 1, 0, copy); }
+  if (act === "addc") (steps[i].choices ||= []).push({ emoji: "👍", label: "", keywords: "", say: "", stars: null, next: null });
+  if (act === "delc") steps[i].choices.splice(+e.target.closest(".choice").dataset.j, 1);
+  if (act === "test") {
+    if (await save()) {
+      const r = await fetch("/api/goto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step: steps[i].id }) });
+      toast(r.ok ? "Étape lancée : ouvre « Jouer » pour la voir." : "Impossible de lancer l'étape.");
+    }
+    return;
+  }
+  render();
+});
+
+function uniqueId(base) { let n = 2, id = base; const ids = new Set(story.steps.map(s => s.id)); while (ids.has(id)) id = `${base}-${n++}`; return id; }
+
+$("addStep").onclick = () => {
+  story.steps.push({ id: uniqueId("etape"), title: "Nouvelle étape", emoji: "✨", at: null, say: "", speaker: null, next: null, wait: null, stars: null, choices: [] });
+  render(); window.scrollTo(0, document.body.scrollHeight);
+};
+
+async function save() {
+  const r = await fetch("/api/story", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(story) });
+  if (r.ok) { toast("Enregistré ✔"); return true; }
+  const body = await r.json().catch(() => ({}));
+  toast("À corriger :\n" + (Array.isArray(body.detail) ? body.detail.map(d => d.msg || d).join("\n") : "erreur"), 6000);
+  return false;
+}
+$("save").onclick = save;
+$("listen").onclick = async () => {
+  const r = await fetch("/api/test_speaker", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ voice: story.voice || "", text: `Bonjour ${story.child_name || "champion"} ! Voici ma voix pour la grande aventure.` }) });
+  toast(r.ok ? "Écoute l'enceinte 🔊" : "Erreur : " + (await r.text()));
+};
+window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); save(); } });
+
+(async () => {
+  [story, speakers] = await Promise.all([fetch("/api/story").then(r => r.json()), fetch("/api/speakers").then(r => r.json()).catch(() => [])]);
+  story.steps ||= [];
+  if (!story.speaker && speakers.length) story.speaker = speakers[0].id;  // what the dropdown shows
+  render();
+})();
+</script>
+</body>
+</html>

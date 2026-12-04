@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2a6b">
+<title>Plume</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<style>
+  :root {
+    --bg1: #1d2a6b; --bg2: #4b2a8a; --card: #ffffff; --ink: #1c1c2e; --muted: #6b6b85;
+    --gold: #ffc83d; --btn: #ffffff; --accent: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2)); background-attachment: fixed;
+    color: #fff; min-height: 100vh; display: flex; flex-direction: column;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; gap: 8px; }
+  .stars { font-size: 1.6rem; font-weight: 800; color: var(--gold); white-space: nowrap; }
+  .clock { font-size: 1.1rem; opacity: .85; font-variant-numeric: tabular-nums; }
+  .badge { font-size: .75rem; background: rgba(255,255,255,.18); padding: 3px 8px; border-radius: 99px; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 16px 16px; text-align: center; }
+  .emoji { font-size: 7rem; line-height: 1; margin: 8px 0; animation: bob 3s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-10px) rotate(-3deg); } }
+  h1 { font-size: 1.7rem; margin: 6px 0 4px; }
+  .say { font-size: 1.05rem; opacity: .9; max-width: 36rem; margin: 0 0 18px; line-height: 1.45; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; width: 100%; max-width: 40rem; }
+  .choice {
+    background: var(--btn); color: var(--ink); border: 0; border-radius: 26px; padding: 18px 10px 14px;
+    font: inherit; font-size: 1.2rem; font-weight: 800; box-shadow: 0 6px 0 rgba(0,0,0,.25);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .choice .e { font-size: 3.6rem; line-height: 1; }
+  .choice:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .big { background: var(--gold); color: var(--ink); border: 0; border-radius: 22px; padding: 18px 24px; font: inherit;
+         font-weight: 800; font-size: 1.2rem; box-shadow: 0 6px 0 rgba(0,0,0,.25); cursor: pointer; width: 100%; max-width: 24rem; margin: 6px 0; }
+  .big.alt { background: #fff; }
+  .wait { font-size: 1.1rem; opacity: .9; }
+  .auto { margin-top: 10px; opacity: .7; font-size: .95rem; }
+  .mic { margin-top: 18px; background: var(--accent); color: #fff; border: 0; border-radius: 99px; width: 84px; height: 84px; font-size: 2.4rem; box-shadow: 0 6px 0 rgba(0,0,0,.25); cursor: pointer; }
+  .mic.on { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .heard { margin-top: 8px; min-height: 1.4em; opacity: .85; }
+  footer { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: rgba(0,0,0,.18); }
+  footer button, footer select, footer a {
+    background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: .95rem; text-decoration: none; cursor: pointer;
+  }
+  footer select option { color: #000; }
+  .err { background: #ffe1e1; color: #7a1010; border-radius: 12px; padding: 8px 12px; margin: 0 16px; font-size: .9rem; }
+  .hidden { display: none !important; }
+  .confetti { position: fixed; top: -2rem; font-size: 1.8rem; pointer-events: none; animation: fall 2.4s linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="stars" id="starsBox">⭐ <span id="stars">0</span></div>
+  <span class="badge hidden" id="simBadge">🧪 simulation</span>
+  <div class="clock" id="clock">--:--</div>
+</header>
+<div class="err hidden" id="err"></div>
+<main id="main"></main>
+<footer id="controls">
+  <button id="repeat" title="Répéter">🔁 Répéter</button>
+  <button id="skip" class="hidden">⏭ Étape suivante</button>
+  <select id="output" title="Qui parle ?">
+    <option value="both">🔊 Google + 📱</option>
+    <option value="google">🔊 Google seul</option>
+    <option value="phone">📱 Téléphone seul</option>
+  </select>
+  <button id="stop" class="hidden">⏹ Arrêter</button>
+  <a href="/editer">✏️ Éditer</a>
+</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+let S = null, lastSeq = null, unlocked = false, renderedKey = "";
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+function speakOnPhone(text) {
+  if (!("speechSynthesis" in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "fr-FR"; u.rate = 0.95; u.pitch = 1.1;
+  const fr = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith("fr"));
+  if (fr) u.voice = fr;
+  speechSynthesis.speak(u);
+}
+
+function unlock() {  // phones only allow speech after a tap
+  if (unlocked) return; unlocked = true;
+  if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+}
+
+function confetti() {
+  for (let i = 0; i < 18; i++) {
+    const d = document.createElement("div");
+    d.className = "confetti"; d.textContent = ["⭐", "🎉", "✨", "🎈"][i % 4];
+    d.style.left = Math.random() * 100 + "vw"; d.style.animationDelay = Math.random() * .6 + "s";
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3200);
+  }
+}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render() {
+  $("stars").textContent = S.stars;
+  $("starsBox").style.visibility = S.stars > 0 ? "visible" : "hidden";
+  $("clock").textContent = S.clock;
+  $("simBadge").classList.toggle("hidden", !(S.running && S.sim));
+  $("controls").classList.toggle("hidden", !S.running && !S.has_story);
+  $("stop").classList.toggle("hidden", !S.running);
+  $("output").value = S.output;
+  $("err").classList.toggle("hidden", !S.last_error);
+  $("err").textContent = S.last_error || "";
+  const nt = S.next_timed;
+  $("skip").classList.toggle("hidden", !(S.running && nt));
+  if (nt) $("skip").textContent = `⏭ ${S.sim ? "Aller à" : "Lancer"} ${nt.at}`;
+
+  const c = S.current;
+  const key = [S.running, S.seq, c && c.id, nt && nt.id].join("|");
+  if (key === renderedKey) { const a = document.querySelector(".auto"); if (a && S.auto_in != null) a.textContent = `La suite dans ${fmt(S.auto_in)}`; return; }
+  renderedKey = key;
+  const m = $("main");
+  if (!S.running && !S.has_story) {
+    m.innerHTML = `<div class="emoji">✏️</div><h1>Pas encore d'histoire</h1>
+      <p class="say">Crée ta première aventure dans l'éditeur : des étapes, des heures, des phrases et des réponses en images.</p>
+      <a class="big" href="/editer" style="text-decoration:none;display:block">✏️ Créer une histoire</a>`;
+    return;
+  }
+  if (!S.running) {
+    m.innerHTML = `<div class="emoji">🗺️</div><h1>${esc(S.title || "Plume")}</h1>
+      <p class="say">${esc(S.child_name ? "L'aventure de " + S.child_name : "")}</p>
+      ${startButtons()}
+      <button class="big alt" id="sim">🧪 Simulation (avancer à la main)</button>
+      ${S.google_ready ? "" : '<p class="say">Les enceintes Google ne sont pas encore reliées : seul le téléphone parlera.</p>'}`;
+    const start = (catch_up) => { unlock(); api("/api/start", { sim: false, catch_up }).then(set); };
+    if ($("go")) $("go").onclick = () => start(false);
+    if ($("catchup")) $("catchup").onclick = () => start(true);
+    if ($("tomorrow")) $("tomorrow").onclick = () => { unlock(); api("/api/start", { sim: false, tomorrow: true }).then(set); };
+    $("sim").onclick = () => { unlock(); api("/api/start", { sim: true }).then(set); };
+    return;
+  }
+  if (!c) {
+    m.innerHTML = `<div class="emoji">${esc(nt ? nt.emoji || "⏳" : "🌙")}</div>
+      <h1>${S.tomorrow ? "À demain !" : nt ? "À tout à l'heure !" : "Fin de l'aventure"}</h1>
+      <p class="wait">${nt ? `${S.tomorrow ? "Demain" : "Prochaine aventure"} à <b>${esc(nt.at)}</b> : ${esc(nt.title || "")}` : "Bravo pour cette super journée !"}</p>`;
+    return;
+  }
+  const choices = c.choices || [];
+  m.innerHTML = `<div class="emoji">${esc(c.emoji || "✨")}</div>
+    <h1>${esc(c.title || "")}</h1>
+    <p class="say">${esc(S.text)}</p>
+    <div class="choices">${choices.map((ch, i) => `<button class="choice" data-i="${i}"><span class="e">${esc(ch.emoji || "👉")}</span>${esc(ch.label)}</button>`).join("")}</div>
+    ${choices.length && SR && window.isSecureContext ? '<button class="mic" id="mic" title="Répondre à voix haute">🎤</button><div class="heard" id="heard"></div>' : ""}
+    ${S.auto_in != null ? `<div class="auto">La suite dans ${fmt(S.auto_in)}</div><button class="big alt" id="skipAuto" style="max-width:16rem">⏩ Passer à la suite</button>` : ""}`;
+  if ($("skipAuto")) $("skipAuto").onclick = () => { unlock(); api("/api/skip_auto", {}).then(set); };
+  m.querySelectorAll(".choice").forEach(b => b.onclick = () => choose(+b.dataset.i));
+  if ($("mic")) $("mic").onclick = listen;
+}
+
+function fmt(sec) { return sec >= 60 ? `${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, "0")} s` : `${sec} s…`; }
+
+function startButtons() {
+  const o = S.start_options || {};
+  if (o.mode === "tomorrow") return `<button class="big" id="go">▶ Lancer pour demain (début à ${esc(o.first_at)})</button>`;
+  let html = `<button class="big" id="go">▶ Commencer la journée${o.first_at ? ` (prochaine étape à ${esc(o.first_at)})` : ""}</button>`;
+  if (o.last_past) html += `<button class="big alt" id="catchup">↩ Reprendre à l'étape de ${esc(o.last_past.at)} : ${esc(o.last_past.title || "")}</button>`;
+  html += `<button class="big alt" id="tomorrow">📅 Lancer pour demain matin</button>`;
+  return html;
+}
+
+function choose(i) {
+  unlock();
+  const ch = (S.current.choices || [])[i];
+  if (ch && +ch.stars > 0) confetti();
+  api("/api/answer", { choice: i, seq: S.seq }).then(set);
+}
+
+function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
+function listen() {
+  unlock();
+  const rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = false; rec.maxAlternatives = 3;
+  const mic = $("mic"); mic.classList.add("on"); $("heard").textContent = "J'écoute…";
+  rec.onresult = (e) => {
+    const heard = Array.from(e.results[0]).map(a => norm(a.transcript));
+    $("heard").textContent = "« " + e.results[0][0].transcript + " »";
+    const choices = S.current.choices || [];
+    for (const h of heard) {
+      for (let i = 0; i < choices.length; i++) {
+        const words = [choices[i].label, ...(choices[i].keywords || "").split(",")].map(w => norm(w.trim())).filter(Boolean);
+        if (words.some(w => h.includes(w))) { choose(i); return; }
+      }
+    }
+    $("heard").textContent += " : je n'ai pas compris, touche une image 🙂";
+  };
+  rec.onerror = () => { $("heard").textContent = "Je n'ai rien entendu."; };
+  rec.onend = () => mic.classList.remove("on");
+  rec.start();
+}
+
+function set(state) {
+  const first = S === null;
+  S = state;
+  if (first) lastSeq = S.seq;            // don't replay old speech when opening the page
+  else if (S.seq !== lastSeq) {
+    lastSeq = S.seq;
+    if (S.output !== "google") speakOnPhone(S.text);
+  }
+  render();
+}
+
+async function poll() {
+  try { set(await api("/api/state")); } catch (e) { console.warn(e); }
+  setTimeout(poll, 1500);
+}
+
+$("repeat").onclick = () => { unlock(); api("/api/repeat", {}).then(set); };
+$("skip").onclick = () => { unlock(); api("/api/next_time", {}).then(set); };
+$("stop").onclick = () => { if (confirm("Arrêter l'aventure ?")) api("/api/stop", {}).then(set); };
+$("output").onchange = (e) => api("/api/output", { output: e.target.value }).then(set);
+document.addEventListener("click", unlock, { once: true });
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+poll();
+</script>
+</body>
+</html>

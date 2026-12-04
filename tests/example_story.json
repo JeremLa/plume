@@ -1,0 +1,151 @@
+{
+  "title": "La grande journée d'aventure",
+  "child_name": "champion",
+  "speaker": "media_player.cuisine_marcel",
+  "volume": 5,
+  "voice": "fr-FR-HenriNeural",
+  "rate": "",
+  "steps": [
+    {
+      "id": "reveil", "at": "08:00", "emoji": "☀️", "title": "le réveil",
+      "say": "Bonjour {prenom} ! C'est Capitaine Marcel, ton assistant d'aventure. Est-ce que tu as bien dormi ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "😄", "label": "Oui, super !", "keywords": "oui, ouais, bien, super, trop bien", "say": "Génial ! Tu es plein d'énergie, c'est parfait pour aujourd'hui.", "stars": null, "next": "petit-dej"},
+        {"emoji": "😴", "label": "Bof…", "keywords": "bof, non, pas trop, fatigue, mal", "say": "Oh, un petit peu fatigué ? Ce n'est pas grave, un bon câlin et ça ira mieux.", "stars": null, "next": "petit-dej"}
+      ]
+    },
+    {
+      "id": "petit-dej", "at": null, "emoji": "🥐", "title": "le petit déjeuner",
+      "say": "Prends bien le temps pour un bon petit déjeuner, la journée est bien remplie ! Est-ce que tu veux savoir ce qui t'attend ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🗺️", "label": "Oui, dis-moi !", "keywords": "oui, ouais, dis, vas-y, raconte", "say": "", "stars": null, "next": "programme"},
+        {"emoji": "🤫", "label": "Non, surprise !", "keywords": "non, surprise", "say": "D'accord, ce sera la surprise ! Bon appétit, à tout à l'heure.", "stars": null, "next": null}
+      ]
+    },
+    {
+      "id": "programme", "at": null, "emoji": "📜", "title": "le programme",
+      "say": "Voici ton programme d'aventurier : {programme}. Et à chaque mission réussie, tu gagnes des étoiles ! Bon appétit !",
+      "speaker": null, "next": null, "wait": null, "stars": 1, "choices": []
+    },
+    {
+      "id": "habillage", "at": "09:00", "emoji": "🪥", "title": "la mission brosse à dents",
+      "say": "Attention {prenom}, voici ta première mission : t'habiller et te brosser les dents pendant deux minutes. Tu me dis quand c'est fait ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "✅", "label": "C'est fait !", "keywords": "fait, fini, termine, oui", "say": "Bravo ! Des dents qui brillent comme des étoiles. Tu gagnes une étoile !", "stars": 1, "next": null}
+      ]
+    },
+    {
+      "id": "cabane", "at": "10:00", "emoji": "🏕️", "title": "la construction de la cabane",
+      "say": "Mission numéro deux, {prenom} : construire la plus belle cabane du monde avec des coussins et des couvertures ! Tu veux une cabane de pirate ou une cabane de chevalier ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🏴‍☠️", "label": "Pirate", "keywords": "pirate", "say": "Une cabane de pirate ! N'oublie pas le drapeau. Dis-moi quand elle est finie !", "stars": null, "next": "cabane-finie"},
+        {"emoji": "🏰", "label": "Chevalier", "keywords": "chevalier, chateau", "say": "Un château de chevalier ! Il faut des remparts solides. Dis-moi quand il est fini !", "stars": null, "next": "cabane-finie"}
+      ]
+    },
+    {
+      "id": "cabane-finie", "at": null, "emoji": "🔨", "title": "la cabane",
+      "say": "Au travail ! Je t'attends.",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🎉", "label": "Elle est finie !", "keywords": "fini, finie, termine, fait", "say": "Waouh, quelle construction incroyable ! Deux étoiles pour toi !", "stars": 2, "next": null}
+      ]
+    },
+    {
+      "id": "devinette-1", "at": "11:15", "emoji": "❓", "title": "les devinettes",
+      "say": "C'est l'heure des devinettes ! Première devinette : je suis jaune, je suis long, et les singes m'adorent. Qui suis-je ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🍌", "label": "Banane", "keywords": "banane", "say": "Bravo, c'est la banane ! Une étoile !", "stars": 1, "next": "devinette-2"},
+        {"emoji": "🥕", "label": "Carotte", "keywords": "carotte", "say": "Hmm non, la carotte est orange, et ce sont plutôt les lapins qui l'adorent ! Essaie encore.", "stars": null, "next": "devinette-1"},
+        {"emoji": "🌽", "label": "Maïs", "keywords": "mais", "say": "Pas tout à fait ! Les singes préfèrent autre chose. Essaie encore.", "stars": null, "next": "devinette-1"}
+      ]
+    },
+    {
+      "id": "devinette-2", "at": null, "emoji": "❓", "title": "les devinettes",
+      "say": "Deuxième devinette : j'ai quatre pattes, je fais miaou, et j'adore dormir au soleil. Qui suis-je ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🐶", "label": "Chien", "keywords": "chien", "say": "Non, le chien fait ouaf ouaf ! Essaie encore.", "stars": null, "next": "devinette-2"},
+        {"emoji": "🐱", "label": "Chat", "keywords": "chat", "say": "Oui, c'est le chat ! Encore une étoile ! Tu es trop fort.", "stars": 1, "next": "devinette-3"},
+        {"emoji": "🐮", "label": "Vache", "keywords": "vache", "say": "Non, la vache fait meuh ! Essaie encore.", "stars": null, "next": "devinette-2"}
+      ]
+    },
+    {
+      "id": "devinette-3", "at": null, "emoji": "❓", "title": "les devinettes",
+      "say": "Dernière devinette : je brille la nuit dans le ciel, et parfois je suis toute ronde. Qui suis-je ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🌙", "label": "La lune", "keywords": "lune", "say": "C'est la lune ! Bravo, tu as trouvé toutes les devinettes ! Tu as maintenant {etoiles} étoiles. À tout à l'heure pour le repas !", "stars": 1, "next": null},
+        {"emoji": "☀️", "label": "Le soleil", "keywords": "soleil", "say": "Presque ! Mais le soleil, lui, brille le jour. Essaie encore.", "stars": null, "next": "devinette-3"}
+      ]
+    },
+    {
+      "id": "repas", "at": "12:00", "emoji": "🍝", "title": "le repas",
+      "say": "Il est midi, les aventuriers ont faim ! À table {prenom} ! N'oublie pas de te laver les mains avant. Bon appétit !",
+      "speaker": null, "next": null, "wait": null, "stars": null, "choices": []
+    },
+    {
+      "id": "calme", "at": "13:30", "emoji": "📚", "title": "le moment calme",
+      "say": "Même les grands aventuriers se reposent. C'est le moment calme : tu préfères une histoire ou un dessin ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "📖", "label": "Une histoire", "keywords": "histoire, livre", "say": "Super, va choisir ton livre préféré avec papa.", "stars": null, "next": null},
+        {"emoji": "🖍️", "label": "Un dessin", "keywords": "dessin, dessiner", "say": "Génial ! Dessine-moi l'aventure de ce matin, je suis sûr que ce sera magnifique.", "stars": null, "next": null}
+      ]
+    },
+    {
+      "id": "chasse", "at": "15:00", "emoji": "🔍", "title": "la chasse au trésor",
+      "say": "Grande mission de l'après-midi : la chasse au trésor ! Papa a caché un indice… là où on range les chaussures ! Dis-moi quand tu l'as trouvé.",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🗝️", "label": "Trouvé !", "keywords": "trouve, oui, ca y est", "say": "Bravo, tu as l'œil d'un vrai détective ! Deux étoiles !", "stars": 2, "next": "gouter"}
+      ]
+    },
+    {
+      "id": "gouter", "at": null, "emoji": "🍪", "title": "le goûter",
+      "say": "Après tous ces efforts, c'est l'heure du goûter ! Profite bien.",
+      "speaker": null, "next": null, "wait": null, "stars": null, "choices": []
+    },
+    {
+      "id": "danse", "at": "17:00", "emoji": "💃", "title": "la boum",
+      "say": "Il est temps de bouger ! On fait une petite boum dans le salon ? Mets ta musique préférée et danse comme un fou ! Prêt ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🕺", "label": "Prêt !", "keywords": "pret, oui, go", "say": "C'est parti ! Une étoile pour le meilleur danseur de la maison !", "stars": 1, "next": null}
+      ]
+    },
+    {
+      "id": "bain", "at": "18:30", "emoji": "🛁", "title": "le bain",
+      "say": "Ploc ploc ! C'est l'heure du bain, {prenom}. Les pirates aussi se lavent, tu sais ! Dis-moi quand tu es tout propre.",
+      "speaker": "media_player.salle_de_bain_salle_de_bain", "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🫧", "label": "Tout propre !", "keywords": "propre, fini, fait", "say": "Tu sens bon comme une fleur ! Une étoile !", "stars": 1, "next": null}
+      ]
+    },
+    {
+      "id": "diner", "at": "19:15", "emoji": "🍽️", "title": "le dîner",
+      "say": "Dernier repas de la journée, à table ! Bon appétit {prenom}.",
+      "speaker": null, "next": null, "wait": null, "stars": null, "choices": []
+    },
+    {
+      "id": "bilan", "at": "20:00", "emoji": "🌟", "title": "le bilan de la journée",
+      "say": "Quelle journée {prenom} ! Tu as gagné {etoiles} étoiles. Qu'est-ce que tu as préféré aujourd'hui ?",
+      "speaker": null, "next": null, "wait": null, "stars": null,
+      "choices": [
+        {"emoji": "🏕️", "label": "La cabane", "keywords": "cabane, chateau", "say": "La cabane, c'était vraiment génial !", "stars": null, "next": "dodo"},
+        {"emoji": "❓", "label": "Les devinettes", "keywords": "devinette", "say": "Tu es un vrai champion des devinettes !", "stars": null, "next": "dodo"},
+        {"emoji": "🔍", "label": "Le trésor", "keywords": "tresor, chasse", "say": "La chasse au trésor, quelle aventure !", "stars": null, "next": "dodo"},
+        {"emoji": "💃", "label": "La boum", "keywords": "boum, danse", "say": "Tu danses vraiment trop bien !", "stars": null, "next": "dodo"}
+      ]
+    },
+    {
+      "id": "dodo", "at": null, "emoji": "🌙", "title": "bonne nuit",
+      "say": "Merci pour cette super journée. Fais de beaux rêves {prenom}, et à bientôt pour une nouvelle aventure. Bonne nuit !",
+      "speaker": null, "next": null, "wait": null, "stars": null, "choices": []
+    }
+  ]
+}
